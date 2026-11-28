@@ -293,3 +293,29 @@ def test_sweep_cli_dry_run_reads_existing_results_csv(
     sweep_main()
     stdout = capsys.readouterr().out
     assert "total=2 skipped=1 pending=1 succeeded=0 failed=0" in stdout
+
+    # Passing --configs without --models should run the specified YAML model directly.
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "research.benchmarks.sweep",
+            "--configs",
+            "research/configs/winclip_bottle.yaml",
+            "--categories",
+            "bottle",
+            "--results-csv",
+            str(results_csv),
+            "--dry-run",
+        ],
+    )
+    sweep_main()
+    winclip_out = capsys.readouterr().out
+    assert "total=1 skipped=0 pending=1 succeeded=0 failed=0" in winclip_out
+
+    with pytest.raises(ValueError, match="requires k_shot >= 1"):
+        build_sweep_jobs(
+            [load_config("research/configs/patchcore_bottle.yaml")],
+            categories=("bottle",),
+            k_shots=(0,),
+        )

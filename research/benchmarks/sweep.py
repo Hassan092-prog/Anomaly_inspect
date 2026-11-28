@@ -15,7 +15,9 @@ from typing import Any
 import torch
 import yaml  # type: ignore[import-untyped]
 
+from research.benchmarks.efficientad_runner import validate_efficientad_config
 from research.benchmarks.run import run_from_config
+from research.benchmarks.winclip_runner import validate_winclip_config
 from research.common.config import (
     VALID_DATASETS,
     VALID_SHIFTS,
@@ -289,6 +291,21 @@ def resolve_base_configs(
     return configs
 
 
+def _validate_job_config(job_cfg: ExperimentConfig) -> None:
+    validate_config(job_cfg)
+    if job_cfg.model.name == "winclip":
+        validate_winclip_config(job_cfg)
+        return
+    if job_cfg.model.name in {"efficientad_s", "efficientad"}:
+        validate_efficientad_config(job_cfg)
+    if job_cfg.model.name in {"patchcore", "efficientad_s", "efficientad"} and (
+        job_cfg.data.k_shot == 0
+    ):
+        raise ValueError(
+            f"Model {job_cfg.model.name!r} requires k_shot >= 1 or 'full' (got k_shot=0)"
+        )
+
+
 def _expand_categories(
     dataset: str,
     categories: Sequence[str] | Mapping[str, Sequence[str]] | None,
@@ -420,7 +437,7 @@ def build_sweep_jobs(
                                     severity=severity,
                                 ),
                             )
-                            validate_config(job_cfg)
+                            _validate_job_config(job_cfg)
                             key = config_sweep_key(job_cfg)
                             if key not in seen_keys:
                                 seen_keys.add(key)
@@ -636,11 +653,15 @@ def _main() -> None:
     args = parser.parse_args()
 
     spec = load_sweep_spec(args.sweep_config) if args.sweep_config is not None else None
-    models = (
-        args.models
-        if args.models is not None
-        else (list(spec.models) if spec is not None else ["patchcore"])
-    )
+    models: list[str] | None
+    if args.models is not None:
+        models = list(args.models)
+    elif spec is not None:
+        models = list(spec.models)
+    elif args.configs is not None:
+        models = None
+    else:
+        models = ["patchcore"]
     datasets = (
         args.datasets
         if args.datasets is not None
@@ -700,9 +721,10 @@ def _main() -> None:
         max_jobs=args.max_jobs,
         summary_path=args.summary_path,
     )
+    pending = max(0, report.total_jobs - report.skipped_existing - report.succeeded - report.failed)
     print(
         f"[sweep] total={report.total_jobs} skipped={report.skipped_existing} "
-        f"pending={report.total_jobs - report.skipped_existing} "
+        f"pending={pending} "
         f"succeeded={report.succeeded} failed={report.failed} "
         f"elapsed={report.elapsed_s:.2f}s dry_run={report.dry_run} "
         f"csv={report.results_csv}"
