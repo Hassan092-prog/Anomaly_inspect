@@ -1,0 +1,23 @@
+# Sprint 3 full baseline sweep over MVTec AD (15 categories x 3 model families).
+# Each model preserves its baseline k_shot from its checked-in config unless
+# overridden on CLI (`--k-shots`): `full` for PatchCore & EfficientAD-S, `0` for WinCLIP.
+models:
+  - patchcore
+  - efficientad_s
+  - winclip
+
+datasets:
+  - mvtec
+
+categories: all
+
+seeds:
+  - 0
+
+output_dir: runs
+results_csv: results/results.csv
+
+model_configs:
+  patchcore: research/configs/patchcore_bottle.yaml
+  efficientad_s: research/configs/efficientad_bottle.yaml
+  winclip: research/configs/winclip_bottle.yaml
