@@ -2,7 +2,7 @@
 
 > Learn only from **normal** images. Detect and localize **unseen** defects. Show how reliable the prediction is.
 
-**Status:** Sprint 2 complete (`T-010` PatchCore baseline on `mvtec/bottle`, `T-015` CPU profiler); Sprint 3 in progress (`T-011` EfficientAD-S and `T-012` WinCLIP runners implemented & offline-tested on `main`, awaiting Colab GPU runs; next up: `T-013` resumable sweep orchestrator and `T-016` `make report`).
+**Status:** Sprint 2 complete (`T-010` PatchCore baseline on `mvtec/bottle`, `T-015` CPU profiler); Sprint 3 tooling complete (`T-011` EfficientAD-S, `T-012` WinCLIP + prompt docs, `T-013` resumable sweep orchestrator, `T-016` `make report`), awaiting Colab GPU multi-category sweeps before closing Sprint 3.
 
 ## What this is
 
@@ -68,6 +68,9 @@ make setup-research && make lint && make test
 make bench ARGS="--config research/configs/patchcore_bottle.yaml"
 make bench ARGS="--config research/configs/efficientad_bottle.yaml"
 make bench ARGS="--config research/configs/winclip_bottle.yaml --k-shot 0"
+# Or run the resumable sweep & regenerate Markdown/CSV tables + PNG figures:
+python -m research.benchmarks.sweep --sweep-config research/configs/sweep_mvtec_baselines.yaml --dry-run
+make report
 # 4. Run the platform (Sprint 10): docker compose up
 ```
 
