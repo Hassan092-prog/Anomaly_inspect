@@ -18,7 +18,7 @@ import numpy as np
 
 from research.common.results import ResultRow
 
-ConditionKey = tuple[str, str, str, str, str, int, str, int, str, str, str]
+ConditionKey = tuple[str, str, str, str, str, int, str, int, str, str, str, str]
 GroupKey = tuple[str, str, str, str, str, int, str, str, str]
 CategoryGroupKey = tuple[str, str, str, str, str, str, int, str, str, str]
 
@@ -140,6 +140,7 @@ def _condition_key(row: ResultRow) -> ConditionKey:
         row.fusion,
         row.fusion_signals,
         row.threshold_type,
+        row.device,
     )
 
 

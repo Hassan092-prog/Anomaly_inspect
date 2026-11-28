@@ -108,6 +108,34 @@ def test_coalesce_merges_metric_and_profile_only_rows() -> None:
     assert item.peak_mem_mb == pytest.approx(1068.87)
     assert "n_test=83" in item.notes and "profile_only=true" in item.notes
 
+    # Distinct hardware strings (e.g., CPU vs CUDA) must remain isolated in coalesce_rows.
+    cuda_row = ResultRow(
+        run_id="eval_bottle_cuda",
+        git_sha="deadbeef",
+        timestamp="2026-11-28T02:00:00+00:00",
+        model="patchcore",
+        backbone="wide_resnet50_2",
+        dataset="mvtec",
+        category="bottle",
+        k_shot="full",
+        seed=0,
+        shift="none",
+        severity=0,
+        fusion="none",
+        fusion_signals="",
+        threshold_type="val_p99",
+        device="cuda",
+        image_auroc=1.0,
+        aupro=0.92,
+        latency_ms_p50=15.0,
+    )
+    split_hw = coalesce_rows([eval_row, prof_row, cuda_row])
+    assert len(split_hw) == 2
+    assert sorted(r.latency_ms_p50 for r in split_hw if r.latency_ms_p50 is not None) == [
+        15.0,
+        679.36,
+    ]
+
 
 def test_macro_average_averages_seeds_before_categories_and_marks_oracle() -> None:
     """Unbalanced seed counts per category must give equal weight to every category."""
@@ -184,9 +212,21 @@ def test_generate_report_tables_and_all_figures_from_csv(tmp_path: Path) -> None
             backbone="ViT-B-16-plus-240",
             category="bottle",
             k_shot=1,
+            seed=0,
             image_auroc=0.95,
             pixel_auroc=0.92,
             aupro=0.85,
+        ),
+        _row(
+            run_id="wc_k1_s1",
+            model="winclip",
+            backbone="ViT-B-16-plus-240",
+            category="bottle",
+            k_shot=1,
+            seed=1,
+            image_auroc=0.94,
+            pixel_auroc=0.91,
+            aupro=0.81,
         ),
         _row(
             run_id="wc_k5",
@@ -197,6 +237,19 @@ def test_generate_report_tables_and_all_figures_from_csv(tmp_path: Path) -> None
             image_auroc=0.97,
             pixel_auroc=0.94,
             aupro=0.88,
+        ),
+        # Image-only baseline row missing localization & latency (tests missing bar + eff axis).
+        _row(
+            run_id="img_only",
+            model="clip_zero",
+            backbone="ViT-B-16",
+            category="bottle",
+            k_shot=0,
+            image_auroc=0.89,
+            pixel_auroc=None,
+            aupro=None,
+            f1_max_pixel=None,
+            latency_ms_p50=35.0,
         ),
         # Shifted condition paired with PatchCore clean bottle
         _row(

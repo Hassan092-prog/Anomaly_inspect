@@ -178,7 +178,7 @@ Status markers: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` | `CUT`
 3. `DONE` — T-013 — Sweep orchestrator over categories and datasets, resumable (`research/benchmarks/sweep.py` + `research/configs/sweep_mvtec_baselines.yaml`)
 4. `DONE` — T-016 — Aggregation and plotting scripts (`make report` via `research/analysis/report.py`)
 
-**Blockers:** Full MVTec AD (~5 GB) & VisA (~10 GB) staging on Google Drive / Colab GPU needed before executing full multi-category sweeps (`T-013`); local `T-013` and `T-016` implementation and synthetic CPU tests are unblocked.
+**Blockers:** Full MVTec AD (~5 GB) & VisA (~10 GB) staging on Google Drive / Colab GPU needed before running the multi-category sweeps (`T-013`) and closing Sprint 3 (`T-011`/`T-012` real-data DoDs); all Sprint 3 local code and offline tests (`T-011`, `T-012`, `T-013`, `T-016`) are complete.
 
 **Carry-over from previous sprint:** none (S2 closed 2/2; see `docs/retros/sprint_2.md`).
 
