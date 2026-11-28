@@ -8,6 +8,7 @@ from pathlib import Path
 
 from research.benchmarks.efficientad_runner import run_efficientad_experiment
 from research.benchmarks.patchcore_runner import run_patchcore_experiment
+from research.benchmarks.winclip_runner import run_winclip_experiment
 from research.common.config import ExperimentConfig, load_config, validate_config
 from research.common.results import ResultRow
 
@@ -67,9 +68,13 @@ def run_from_config(
         return run_efficientad_experiment(
             cfg, device=device, write_results=write_results, profile=profile
         )
+    if cfg.model.name == "winclip":
+        return run_winclip_experiment(
+            cfg, device=device, write_results=write_results, profile=profile
+        )
     raise ValueError(
         f"Unsupported benchmark model {cfg.model.name!r} "
-        "(supported: 'patchcore', 'efficientad_s', 'efficientad')"
+        "(supported: 'patchcore', 'efficientad_s', 'efficientad', 'winclip')"
     )
 
 
