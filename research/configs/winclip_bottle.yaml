@@ -1,0 +1,44 @@
+experiment_name: winclip_mvtec_bottle_k0_seed0
+seed: 0
+deterministic: true
+threshold_method: val_p99
+output_dir: runs
+results_csv: results/results.csv
+
+data:
+  dataset: mvtec
+  category: bottle
+  data_dir: data
+  val_fraction: 0.15
+  val_seed: 0
+  k_shot: 0
+
+preprocess:
+  resize: 240
+  crop_size: 240
+  # OpenCLIP ViT-B-16-plus-240 preprocessing (mean/std match CLIP laion400m_e31).
+  normalize_mean: [0.48145466, 0.4578275, 0.40821073]
+  normalize_std: [0.26862954, 0.26130258, 0.27577711]
+
+model:
+  name: winclip
+  backbone: ViT-B-16-plus-240
+  coreset_sampling_ratio: 1.0
+  layers: []
+  params:
+    scales: [2, 3]
+    class_name: bottle
+    pretrained: laion400m_e31
+    batch_size: 16
+    num_workers: 0
+
+fusion:
+  method: none
+  signals: []
+  temperature: 1.0
+  weights: null
+
+shift:
+  corruption: none
+  severity: 0
+  recipes_path: research/shift/recipes.yaml
