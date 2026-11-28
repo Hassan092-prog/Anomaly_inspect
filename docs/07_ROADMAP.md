@@ -77,6 +77,8 @@ Assumes about 20 weeks at 10-15 hours/week, organized into **10 two-week sprints
 
 **Backlog:** T-011, T-012, T-013, T-016
 
+*Progress note:* `T-011` (EfficientAD-S) and `T-012` (WinCLIP + `docs/WINCLIP_PROMPTS.md`) runners, configs, and offline unit tests are merged onto `main`; real single-category/multi-category GPU runs await full MVTec AD / VisA staging on Colab via `T-013`.
+
 **Definition of Done:**
 - [ ] EfficientAD-S and WinCLIP runners produce all metrics and valid results rows
 - [ ] 5 MVTec categories reproduce reference numbers within ~1-2 points (deltas documented)

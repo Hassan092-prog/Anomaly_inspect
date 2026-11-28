@@ -2,7 +2,7 @@
 
 > Learn only from **normal** images. Detect and localize **unseen** defects. Show how reliable the prediction is.
 
-**Status:** Sprint 2 complete (`T-010` PatchCore baseline on `mvtec/bottle`, `T-015` profiler); starting Sprint 3 (`T-011` EfficientAD, `T-012` WinCLIP, `T-013` resumable sweep orchestrator, `T-016` `make report`).
+**Status:** Sprint 2 complete (`T-010` PatchCore baseline on `mvtec/bottle`, `T-015` CPU profiler); Sprint 3 in progress (`T-011` EfficientAD-S and `T-012` WinCLIP runners implemented & offline-tested on `main`, awaiting Colab GPU runs; next up: `T-013` resumable sweep orchestrator and `T-016` `make report`).
 
 ## What this is
 
@@ -24,6 +24,7 @@
 | [docs/06_API_AND_DATA_MODEL.md](docs/06_API_AND_DATA_MODEL.md) | Endpoints, schemas, DB tables | Backend work |
 | [docs/07_ROADMAP.md](docs/07_ROADMAP.md) | 10-sprint Agile plan, gates, velocity tracking | Planning your sprint |
 | [docs/08_AGENT_TASKS.md](docs/08_AGENT_TASKS.md) | Sprint backlogs, task definitions, Scrum templates | Executing sprints with AI agent |
+| [docs/WINCLIP_PROMPTS.md](docs/WINCLIP_PROMPTS.md) | WinCLIP compositional prompt ensemble (147 normal / 84 anomalous) | Running or inspecting WinCLIP zero-/few-shot prompts |
 | [docs/09_TESTING_AND_QUALITY.md](docs/09_TESTING_AND_QUALITY.md) | Test strategy, CI, definition of done | Before merging anything |
 | [docs/10_DECISIONS_AND_RISKS.md](docs/10_DECISIONS_AND_RISKS.md) | ADR log, risk register, cut list | When a decision or problem arises |
 
@@ -32,7 +33,7 @@
 ```
 anomaly-inspect/
 ├── .github/workflows/ # CI pipeline (ruff, mypy, pytest)
-├── docs/              # Full documentation set (11 files, see map above)
+├── docs/              # Documentation (specs 00-10, WINCLIP_PROMPTS.md, retros/, figures/)
 ├── notebooks/         # Colab/Kaggle setup template (colab_setup.py)
 ├── scripts/           # Data download guides and utilities
 ├── research/          # Research pipeline: benchmarks, fusion, metrics, analysis
@@ -63,7 +64,10 @@ anomaly-inspect/
 # 1. Local dev / research environment (Python 3.11; CPU by default, pass GPU=1 for CUDA)
 make setup-research && make lint && make test
 # 2. Download datasets (see scripts/download_data.md and docs/02_TRD.md, section Data)
-# 3. Run one baseline (Sprint 2):  python -m research.benchmarks.run --model patchcore --dataset mvtec --category bottle
+# 3. Run one baseline (PatchCore, EfficientAD-S, or WinCLIP zero-shot/k-shot):
+make bench ARGS="--config research/configs/patchcore_bottle.yaml"
+make bench ARGS="--config research/configs/efficientad_bottle.yaml"
+make bench ARGS="--config research/configs/winclip_bottle.yaml --k-shot 0"
 # 4. Run the platform (Sprint 10): docker compose up
 ```
 
@@ -74,6 +78,8 @@ make setup-research && make lint && make test
 | PatchCore | MVTec AD | TBD | TBD | TBD | TBD |
 | EfficientAD | MVTec AD | TBD | TBD | TBD | TBD |
 | WinCLIP | MVTec AD | TBD | TBD | TBD | TBD |
+
+*Dataset-wide MVTec AD averages remain `TBD` until the Sprint 3 multi-category GPU sweep (`T-013`) completes; verified single-category `mvtec/bottle` PatchCore results (`T-010`/`T-015`) are recorded in `results/results.csv`.*
 
 ## Datasets and licenses
 

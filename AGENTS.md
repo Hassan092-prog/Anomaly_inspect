@@ -68,3 +68,5 @@ This project uses **Agile Scrum** with 2-week sprints. See `docs/07_ROADMAP.md` 
 - Few-shot subsets are sampled from the **normal training images only**, with 3 seeds.
 - Corruptions apply to **test images only**, photometric only (no geometric transforms that would misalign masks).
 - Anomalib `2.7.1` `MVTecAD`/`Visa` datamodules default to `ValSplitMode.SAME_AS_TEST`, `Patchcore(pre_processor=True)` skips center cropping (`center_crop_size=None`), and `Engine` writes to `results/` by default — feed `data/splits/` via `AnomalyImageDataset` (`256 -> 224`) and set `default_root_dir` under `runs/`.
+- Anomalib `2.7.1` `EfficientAd` requires `crop_size >= 256`, unnormalized `[0, 1]` inputs (`normalize_mean=(0,0,0), normalize_std=(1,1,1)` — PDN normalizes internally), `train_batch_size=1`, and finite training bounds with `effective_steps >= 2` for `StepLR`.
+- Anomalib `2.7.1` `WinClip` uses fixed `ViT-B-16-plus-240` (`laion400m_e31`), `240x240` inputs without center cropping, OpenCLIP mean/std normalization, and compositional prompts documented in `docs/WINCLIP_PROMPTS.md`. When reading from Anomalib `ImageBatch`, labels live on `.gt_label` (not `"label"`).

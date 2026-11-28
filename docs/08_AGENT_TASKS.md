@@ -173,12 +173,12 @@ Status markers: `TODO` | `IN PROGRESS` | `DONE` | `BLOCKED` | `CUT`
 **Sprint Goal:** Complete EfficientAD and WinCLIP runners, run all three models across MVTec and VisA categories via a resumable sweep orchestrator, and regenerate tables/figures cleanly via `make report`.
 
 **Priority order & status:**
-1. `IN PROGRESS` — T-011 — EfficientAD runner (S variant implemented & unit-tested offline; awaiting real `bottle` GPU run)
-2. `IN PROGRESS` — T-012 — WinCLIP runner (zero-shot `k=0` & few-shot implemented, unit-tested offline, prompt set in `docs/WINCLIP_PROMPTS.md`; awaiting real CLIP `bottle` run)
-3. `TODO` — T-013 — Sweep orchestrator over categories and datasets, resumable (depends on T-010..T-012)
+1. `IN PROGRESS` — T-011 — EfficientAD runner (S variant implemented, unit-tested offline, and merged to `main`; awaiting real `bottle` GPU run)
+2. `IN PROGRESS` — T-012 — WinCLIP runner (zero-shot `k=0` & few-shot implemented, unit-tested offline, prompt set in `docs/WINCLIP_PROMPTS.md`, merged to `main`; awaiting real CLIP `bottle` run)
+3. `TODO` — T-013 — Sweep orchestrator over categories and datasets, resumable (unblocked; depends on T-010..T-012 runners)
 4. `TODO` — T-016 — Aggregation and plotting scripts (`make report`; depends on T-013)
 
-**Blockers:** Full MVTec AD (~5 GB) & VisA (~10 GB) staging on Google Drive / Colab GPU needed before full multi-category sweep (`T-013`); local `T-011`/`T-012`/`T-013`/`T-016` implementation and synthetic CPU tests are unblocked.
+**Blockers:** Full MVTec AD (~5 GB) & VisA (~10 GB) staging on Google Drive / Colab GPU needed before executing full multi-category sweeps (`T-013`); local `T-013` and `T-016` implementation and synthetic CPU tests are unblocked.
 
 **Carry-over from previous sprint:** none (S2 closed 2/2; see `docs/retros/sprint_2.md`).
 

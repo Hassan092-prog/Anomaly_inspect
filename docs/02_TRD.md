@@ -33,8 +33,10 @@
 ## 3. Pipeline requirements
 
 ### 3.1 Preprocessing
-- Resize to 256, center-crop 224 (PatchCore default); ImageNet mean/std normalization. Configurable per model, recorded in the run config.
-- Masks resized with nearest-neighbor; binarized at 0.5.
+- **PatchCore default:** resize 256, center-crop 224, ImageNet mean/std normalization.
+- **EfficientAD-S (`2.7.1`):** `crop_size >= 256` (256x256 in config), unnormalized `[0, 1]` inputs (`normalize_mean=(0, 0, 0), normalize_std=(1, 1, 1)`, because PDN normalizes internally), and `train_batch_size = 1`.
+- **WinCLIP (`2.7.1`):** fixed `240x240` without center cropping (`resize=240, crop_size=240`), OpenCLIP `laion400m_e31` normalization (`mean=(0.48145466, 0.4578275, 0.40821073)`, `std=(0.26862954, 0.26130258, 0.27577711)`), and compositional prompts documented in `docs/WINCLIP_PROMPTS.md`.
+- Configurable per model, recorded in every run config; masks resized with nearest-neighbor and binarized at 0.5.
 
 ### 3.2 Models
 
@@ -69,12 +71,15 @@ Targets are placeholders; measure first, then revise and document in `10_DECISIO
 
 ```
 artifacts/{model}/{dataset}/{category}/
-  model.(pt|ckpt)         # or memory_bank.pt + provenance.npz for PatchCore
+  model.(pt|ckpt)         # or memory_bank.pt + provenance.npz for PatchCore; lightweight prompt/ref state for WinCLIP
+  prompts.json            # WinCLIP compositional prompt ensemble metadata (when model == winclip)
   references/             # optional cropped normal patch thumbnails for reference_url
   stats.json              # validation score stats (patch mean/std/percentiles + image-max mean/std)
   threshold.json          # default threshold(s) and how derived
   meta.json               # config hash, git SHA, library versions, created_at
 ```
+
+Canonical `artifacts/{model}/{dataset}/{category}/` holds the clean baseline (`k_shot=full` for PatchCore/EfficientAD; `k_shot=0` zero-shot for WinCLIP). Few-shot and shifted runs isolate their artifacts inside `runs/{run_id}/artifacts/` so baselines are never overwritten.
 
 A registry (`backend/app/registry.py`) lists available (model, dataset, category) combinations by scanning `artifacts/`, and loads models lazily with an LRU cache so memory stays bounded.
 
