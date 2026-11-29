@@ -59,7 +59,11 @@ rmdir mvtec_anomaly_detection
 
 Verify 15 category directories: `ls mvtec_ad | wc -l`.
 
-### 2.2 VisA (~10 GB)
+### 2.2 VisA (1.8 GiB compressed — measured)
+
+> Size note: `scripts/download_data.md` says "~10 GB", but the official archive
+> `VisA_20220922.tar` reports `Content-Length: 1929840640` (1.80 GiB) as of 2026-11-29.
+> Check the extracted size with `du -sh` before assuming Drive space.
 
 ```bash
 cd /content/drive/MyDrive/Anomaly_inspect/data
@@ -104,6 +108,32 @@ ln -sfn /content/drive/MyDrive/Anomaly_inspect/.cache/clip ~/.cache/clip
 
 WinCLIP pulls `ViT-B-16-plus-240` / `laion400m_e31` on first use. Without this, every fresh
 session re-downloads it.
+
+### 2.5 One-shot staging cell (VisA + ImageNette)
+
+Only MVTec needs a form. The other two are direct links (verified 2026-11-29). Download and
+extract on Colab's fast local disk, then copy the result to Drive — extracting straight onto the
+Drive mount is much slower.
+
+```python
+# Colab cell: download to /content, extract there, then move into Drive.
+!cd /content && \
+  wget -q -c -O visa.tar https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar && \
+  tar -xf visa.tar
+
+!cd /content && \
+  wget -q -c -O imagenette2.tgz https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz && \
+  tar -xzf imagenette2.tgz
+
+DRIVE = "/content/drive/MyDrive/Anomaly_inspect/data"
+!mkdir -p {DRIVE}/visa {DRIVE}/imagenette
+!cp -r /content/VisA_20220922/* {DRIVE}/visa/
+!cp -r /content/imagenette2/train/* {DRIVE}/imagenette/
+
+!du -sh {DRIVE}/visa {DRIVE}/imagenette
+```
+
+If the session drops mid-copy, re-run the `cp` lines; they overwrite in place.
 
 ---
 
