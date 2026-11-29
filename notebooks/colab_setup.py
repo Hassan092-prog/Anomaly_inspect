@@ -42,11 +42,13 @@ def mount_drive_and_link_dirs(repo_dir: Path = REPO_DIR, drive_root: Path = DRIV
         if link.is_symlink():
             continue
         if link.exists():
-            # Preserve tracked files (e.g. results/.gitkeep) on first link, then clear dir.
+            # Preserve tracked files (e.g. results/.gitkeep, results/results.csv) on first
+            # link, then clear the directory. Use shutil.move rather than Path.replace:
+            # the Drive mount is a separate filesystem, so os.replace raises EXDEV.
             for item in link.iterdir():
                 dest = target / item.name
                 if not dest.exists():
-                    item.replace(dest)
+                    shutil.move(str(item), str(dest))
             shutil.rmtree(link)
         link.symlink_to(target)
         print(f"Linked {link} -> {target}")

@@ -109,6 +109,31 @@ def test_build_sweep_jobs_expands_datasets_and_syncs_winclip_class_name() -> Non
     assert [job.data.category for job in visa_jobs] == list(VISA_CATEGORIES)
 
 
+def test_visa_sweep_config_expands_all_categories_and_models() -> None:
+    """The checked-in VisA sweep covers all 12 categories for all three baselines."""
+    spec = load_sweep_spec("research/configs/sweep_visa_baselines.yaml")
+    assert spec.datasets == ("visa",)
+    base_configs = resolve_base_configs(
+        models=spec.models,
+        model_config_overrides=spec.model_configs,
+    )
+    jobs = build_sweep_jobs(
+        base_configs,
+        datasets=spec.datasets,
+        categories=spec.categories,
+        seeds=spec.seeds,
+    )
+    assert len(jobs) == 3 * len(VISA_CATEGORIES)
+    assert {job.data.category for job in jobs} == set(VISA_CATEGORIES)
+    assert {job.data.dataset for job in jobs} == {"visa"}
+
+    winclip_jobs = [job for job in jobs if job.model.name == "winclip"]
+    assert all(job.data.k_shot == 0 for job in winclip_jobs)
+    assert all(job.model.params["class_name"] == job.data.category for job in winclip_jobs)
+    trained_jobs = [job for job in jobs if job.model.name in {"patchcore", "efficientad_s"}]
+    assert all(job.data.k_shot == "full" for job in trained_jobs)
+
+
 def test_build_sweep_jobs_rejects_invalid_category_or_shift() -> None:
     """Reject unknown dataset/category combinations upfront and handle scalar strings cleanly."""
     base = [load_config("research/configs/patchcore_bottle.yaml")]

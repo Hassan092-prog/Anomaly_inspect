@@ -1,0 +1,32 @@
+# Sprint 3 baseline sweep over VisA (12 categories x 3 model families).
+# Closes the "VisA on at least 6 categories" line of the Sprint 3 DoD.
+# Each model keeps its baseline k_shot from its checked-in config unless
+# overridden on the CLI (`--k-shots`): `full` for PatchCore & EfficientAD-S,
+# `0` for WinCLIP.
+#
+# Base configs are the MVTec `bottle` configs; the sweep overrides
+# `data.dataset`/`data.category`, and WinCLIP's prompt `class_name` is synced
+# to the VisA category name. VisA names such as `pcb1` are terse, so an
+# optional `class_names:` map can supply clearer nouns (for example
+# `pcb1: printed circuit board`). It is intentionally omitted here so the
+# VisA sweep matches the MVTec sweep setup exactly.
+models:
+  - patchcore
+  - efficientad_s
+  - winclip
+
+datasets:
+  - visa
+
+categories: all
+
+seeds:
+  - 0
+
+output_dir: runs
+results_csv: results/results.csv
+
+model_configs:
+  patchcore: research/configs/patchcore_bottle.yaml
+  efficientad_s: research/configs/efficientad_bottle.yaml
+  winclip: research/configs/winclip_bottle.yaml
