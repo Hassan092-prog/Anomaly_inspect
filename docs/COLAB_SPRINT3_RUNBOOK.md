@@ -116,20 +116,17 @@ extract on Colab's fast local disk, then copy the result to Drive — extracting
 Drive mount is much slower.
 
 ```python
-# Colab cell: download to /content, extract there, then move into Drive.
-!cd /content && \
-  wget -q -c -O visa.tar https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar && \
-  tar -xf visa.tar
-
-!cd /content && \
-  wget -q -c -O imagenette2.tgz https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz && \
-  tar -xzf imagenette2.tgz
+# Colab cell: download to /content, extract there, then copy into Drive.
+%cd /content
+!wget -q -c -O visa.tar https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar
+!tar -xf visa.tar
+!wget -q -c -O imagenette2.tgz https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz
+!tar -xzf imagenette2.tgz
 
 DRIVE = "/content/drive/MyDrive/Anomaly_inspect/data"
 !mkdir -p {DRIVE}/visa {DRIVE}/imagenette
 !cp -r /content/VisA_20220922/* {DRIVE}/visa/
 !cp -r /content/imagenette2/train/* {DRIVE}/imagenette/
-
 !du -sh {DRIVE}/visa {DRIVE}/imagenette
 ```
 
