@@ -24,7 +24,7 @@ data/mvtec_ad/
 
 15 categories: `bottle`, `cable`, `capsule`, `carpet`, `grid`, `hazelnut`, `leather`, `metal_nut`, `pill`, `screw`, `tile`, `toothbrush`, `transistor`, `wood`, `zipper`.
 
-## 2. VisA (Secondary, ~10 GB)
+## 2. VisA (Secondary, ~1.8 GiB compressed / ~4 GB extracted)
 
 - **License:** Check the current license in the [official VisA / Amazon spot-diff repository](https://github.com/amazon-science/spot-diff) before use or redistribution.
 - **Download:** Download `VisA_20220922.tar` from the official repository link (`https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar`) and extract into `data/visa/`.

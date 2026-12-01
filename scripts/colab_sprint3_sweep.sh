@@ -178,15 +178,21 @@ check_dataset() {
 }
 
 generate_splits() {
-  local ds="$1"
-  log "Generating deterministic splits (val 0.15/seed 0, k in {1,5,10} x seeds {0,1,2}) for $ds ..."
+  local ds="$1" cat cats_to_build=()
+  log "Checking deterministic splits (val 0.15/seed 0, k in {1,5,10} x seeds {0,1,2}) for $ds ..."
   if [[ ${#CAT_LIST[@]} -gt 0 ]]; then
-    local cat
     for cat in "${CAT_LIST[@]}"; do
-      "$PYTHON" -m research.data.make_splits --dataset "$ds" --category "$cat"
+      if [[ ! -f "data/splits/${ds}/${cat}/val_split.json" || ! -f "data/splits/${ds}/${cat}/k10_seed2.json" ]]; then
+        "$PYTHON" -m research.data.make_splits --dataset "$ds" --category "$cat"
+      fi
     done
   else
-    "$PYTHON" -m research.data.make_splits --dataset "$ds"
+    mapfile -t cats_to_build < <("$PYTHON" -c "from research.data.datasets import DATASET_CATEGORIES; print('\n'.join(DATASET_CATEGORIES['${ds}']))")
+    for cat in "${cats_to_build[@]}"; do
+      if [[ ! -f "data/splits/${ds}/${cat}/val_split.json" || ! -f "data/splits/${ds}/${cat}/k10_seed2.json" ]]; then
+        "$PYTHON" -m research.data.make_splits --dataset "$ds" --category "$cat"
+      fi
+    done
   fi
 }
 
@@ -207,7 +213,7 @@ run_one_dataset() {
   "$PYTHON" -m research.benchmarks.sweep \
     --sweep-config "$cfg" \
     --models "${MODEL_LIST[@]}" \
-    "${cat_args[@]}" \
+    ${cat_args[@]+"${cat_args[@]}"} \
     --device cuda \
     --dry-run
 
@@ -220,7 +226,7 @@ run_one_dataset() {
   log_path="runs/logs/sprint3_${ds}_$(date -u +%Y%m%dT%H%M%SZ).log"
   log "Executing $ds sweep; full log at $log_path"
 
-  local args=(--sweep-config "$cfg" --models "${MODEL_LIST[@]}" "${cat_args[@]}" --device cuda)
+  local args=(--sweep-config "$cfg" --models "${MODEL_LIST[@]}" ${cat_args[@]+"${cat_args[@]}"} --device cuda)
   if [[ -n "$MAX_JOBS" ]]; then
     args+=(--max-jobs "$MAX_JOBS")
   fi

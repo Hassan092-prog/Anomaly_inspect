@@ -26,8 +26,7 @@ The remaining two DoD lines (`make report`, resumable sweep) are already `DONE`.
 `k_shot` per model comes from the checked-in configs: `full` for PatchCore and EfficientAD-S,
 `0` (zero-shot) for WinCLIP. Seeds: `0`. Shifts: none (clean baseline only).
 
-Each executed job writes **two** CSV rows: one metrics row and one `profile_only` row from the
-10-warmup + 100-run profiling pass. `make report` coalesces them.
+Each executed job writes **one** combined metrics + profile CSV row (the initial CSV has 2 rows for `patchcore/mvtec/bottle` only because `T-010` ran before the `T-015` profiler existed). `make report` coalesces complementary rows automatically.
 
 ---
 
@@ -50,28 +49,26 @@ runs/                                                            # per-run metad
 
 ```bash
 cd /content/drive/MyDrive/Anomaly_inspect/data
-# archive extracts to mvtec_anomaly_detection/
-tar -xf /path/to/mvtec_anomaly_detection.tar.xz
 mkdir -p mvtec_ad
-mv mvtec_anomaly_detection/* mvtec_ad/
-rmdir mvtec_anomaly_detection
+# Extract into mvtec_ad/ directly (some archives have no top-level wrapper folder)
+tar -xf /path/to/mvtec_anomaly_detection.tar.xz -C mvtec_ad
+# If extraction created a nested mvtec_ad/mvtec_anomaly_detection/ folder, flatten it:
+# mv mvtec_ad/mvtec_anomaly_detection/* mvtec_ad/ && rmdir mvtec_ad/mvtec_anomaly_detection
 ```
 
 Verify 15 category directories: `ls mvtec_ad | wc -l`.
 
-### 2.2 VisA (1.8 GiB compressed — measured)
+### 2.2 VisA (1.80 GiB compressed / ~4 GB extracted)
 
-> Size note: `scripts/download_data.md` says "~10 GB", but the official archive
-> `VisA_20220922.tar` reports `Content-Length: 1929840640` (1.80 GiB) as of 2026-11-29.
-> Check the extracted size with `du -sh` before assuming Drive space.
+> Size note: Official archive `VisA_20220922.tar` reports `Content-Length: 1929840640` (1.80 GiB) as of 2026-11-29 and extracts to ~4 GB.
 
 ```bash
 cd /content/drive/MyDrive/Anomaly_inspect/data
-# archive extracts to VisA_20220922/ containing split_csv/ and per-category folders
-tar -xf /path/to/VisA_20220922.tar
 mkdir -p visa
-mv VisA_20220922/* visa/
-rmdir VisA_20220922
+# Extract into visa/ directly (the archive may have no top-level wrapper folder)
+tar -xf /path/to/VisA_20220922.tar -C visa
+# If extraction created a nested visa/VisA_20220922/ folder, flatten it:
+# mv visa/VisA_20220922/* visa/ && rmdir visa/VisA_20220922
 ```
 
 The loader accepts either the official `visa/split_csv/1cls.csv` layout or a prepared
@@ -116,16 +113,16 @@ extract on Colab's fast local disk, then copy the result to Drive — extracting
 Drive mount is much slower.
 
 ```python
-# Colab cell: download to /content, extract there, then copy into Drive.
+# Colab cell: download to /content, extract there into dedicated dirs, then copy into Drive.
 %cd /content
 !wget -q -c -O visa.tar https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar
-!tar -xf visa.tar
+!mkdir -p /content/visa_stage && tar -xf visa.tar -C /content/visa_stage
 !wget -q -c -O imagenette2.tgz https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz
 !tar -xzf imagenette2.tgz
 
 DRIVE = "/content/drive/MyDrive/Anomaly_inspect/data"
 !mkdir -p {DRIVE}/visa {DRIVE}/imagenette
-!cp -r /content/VisA_20220922/* {DRIVE}/visa/
+!cp -r /content/visa_stage/* {DRIVE}/visa/
 !cp -r /content/imagenette2/train/* {DRIVE}/imagenette/
 !du -sh {DRIVE}/visa {DRIVE}/imagenette
 ```
@@ -163,9 +160,8 @@ Notes:
 
 - `mount_drive_and_link_dirs` preserves the tracked `results/.gitkeep` and `results/results.csv`
   by moving them onto Drive before replacing the directory with a symlink. That move is
-  cross-filesystem (Drive is a separate mount), so it uses `shutil.move`; `Path.replace` would
-  raise `OSError: [Errno 18] Invalid cross-device link`. This is fixed on the
-  `chore/sprint3-colab-sweep-prep` branch.
+  cross-filesystem (Drive is a separate mount), so it uses `shutil.move` (instead of `Path.replace`,
+  which would raise `OSError: [Errno 18] Invalid cross-device link`).
 - If `pip` changes `numpy`/`torch` under an already-imported module, restart the runtime and
   re-run only `mount_drive_and_link_dirs()` (the clone and symlinks survive a restart).
 - Python 3.11 is the pinned target; `requirements-research.txt` is compiled for it.
@@ -251,8 +247,7 @@ execution or Kaggle (30 h/week) is safer for the EfficientAD phase.
 
 Checklist:
 
-1. **Row count.** Before: 2 rows. After the MVTec sweep: `2 + 44 × 2 = 90` rows
-   (44 executed jobs × metrics + profile rows). Confirm with
+1. **Row count.** Before: 2 rows (`patchcore/mvtec/bottle` eval + Sprint 2 profile row). After the MVTec sweep: **`2 + 44 = 46` rows** (`1` combined metrics + profile row per executed job; **`82` rows** once all `36` VisA jobs finish). Confirm with
    `python -c "import csv;print(sum(1 for _ in open('results/results.csv'))-1)"`.
 2. **Sweep summary.** The final line reads `total=45 skipped=1 ... failed=0`. Any
    `[sweep:ERROR]` lines on stderr mean that condition is missing and will be retried on rerun.
@@ -305,7 +300,7 @@ numbers actually present in `results/results.csv`. Everything else stays `TBD`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `OSError: [Errno 18] Invalid cross-device link` during setup | Drive is a separate mount; old `Path.replace` in `colab_setup.py` | Use the fixed `shutil.move` version on `chore/sprint3-colab-sweep-prep` |
+| `OSError: [Errno 18] Invalid cross-device link` during setup | Drive is a separate mount; old `Path.replace` in `colab_setup.py` | Ensure `notebooks/colab_setup.py` uses `shutil.move` (merged on `main`) |
 | EfficientAD loss looks wrong / ImageFolder finds 1 class | Anomalib auto-download left `imagenette2/` nested | Pre-stage flattened `data/imagenette/<wnid>/`, per §2.3 |
 | `Existing split ... differs from config` | Splits were generated with a different `val_fraction`/`val_seed` | Delete `data/splits/` and let the sweep regenerate; never change the config values |
 | WinCLIP prompts say `pcb1` | `class_name` defaults to the category name | Optional `class_names:` map in the sweep YAML; leave unset for a uniform comparison |
