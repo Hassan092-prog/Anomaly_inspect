@@ -16,6 +16,30 @@ The remaining two DoD lines (`make report`, resumable sweep) are already `DONE`.
 
 ---
 
+## 0. Recommended path: `notebooks/sprint3_run_all.ipynb`
+
+Once the datasets are staged on Drive (section 2), open `notebooks/sprint3_run_all.ipynb` in
+Colab (*File → Open notebook → GitHub*), pick a **T4** runtime, and *Run all*. The notebook runs
+sections 3–6 below for you, with three differences:
+
+- **Datasets are read from the VM's local disk**, not through the Drive mount. They are copied
+  from Drive once per VM (`stage_data_locally`); `artifacts/`, `runs/` and `results/` stay
+  linked to Drive. Reading images through Drive leaves the GPU idle while it still uses credits.
+- **It stops on a CPU runtime or on a GPU other than `EXPECTED_GPU`**, so CPU rows cannot block
+  the GPU runs, and latency rows are not silently measured on mixed hardware.
+- **`PHASE = "timing"`** first runs MVTec `bottle` only and records wall-clock per model in
+  `runs/logs/notebook_timings.csv`. Use it to estimate the full sweep before setting
+  `PHASE = "full"`. The timing rows are real results; the full phase skips them.
+
+After a disconnect, reconnect and *Run all* again. The sections below remain the manual
+equivalent and the reference for verification (section 6) and closeout (section 7).
+
+Known limitation: `patchcore/mvtec/bottle` already has a CPU row (Sprint 2), so the sweep skips
+it on GPU (`SweepKey` has no `device`). Its latency in the summary is CPU latency until that is
+decided separately.
+
+---
+
 ## 1. What runs, and how many jobs
 
 | Config | Models | Categories | Jobs | Notes |
