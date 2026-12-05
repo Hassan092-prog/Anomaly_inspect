@@ -31,6 +31,12 @@ sections 3–6 below for you, with three differences:
   `runs/logs/notebook_timings.csv`. Use it to estimate the full sweep before setting
   `PHASE = "full"`. The timing rows are real results; the full phase skips them.
 
+- **`RUN_EFFICIENTAD_SPEED_PROBE = True`** runs `research.benchmarks.efficientad_speed_probe`
+  (~5 min, random inputs, writes `runs/logs/efficientad_speed_probe.csv`, never
+  `results/results.csv`). It times EfficientAD-S with the runners' deterministic GPU settings
+  versus non-deterministic ones, because the first T4 rows ran at ~245 ms/image and
+  ~0.87 s/step, only ~3x faster than a 4-core CPU.
+
 After a disconnect, reconnect and *Run all* again. The sections below remain the manual
 equivalent and the reference for verification (section 6) and closeout (section 7).
 
