@@ -1,0 +1,6 @@
+# Allowlist: the research image needs only these files from the build context.
+# Source, data, weights, and results are bind-mounted at run time, never baked in.
+*
+!requirements-research-cpu.txt
+!requirements-backend.txt
+!pyproject.toml

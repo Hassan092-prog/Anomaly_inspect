@@ -1,0 +1,36 @@
+# AnomalyInspect Docker Compose.
+#
+# Today: only the `research` dev container (Python 3.11 + pinned CPU deps), behind the
+# `research` profile so `docker compose up` / `make up` stays reserved for the platform.
+# Sprint 10 (T-070) adds the platform services here: db (postgres), api (FastAPI), frontend.
+#
+# Usage (see Makefile docker-* targets):
+#   docker compose run --rm research make test VENV=/nonexistent
+#   docker compose run --rm research bash
+
+name: anomaly-inspect
+
+services:
+  research:
+    profiles: ["research"]
+    build:
+      context: .
+      dockerfile: docker/research.Dockerfile
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: anomaly-inspect-research:local
+    working_dir: /workspace
+    volumes:
+      # Live source, data/, results/, runs/, artifacts/ from the host checkout.
+      - .:/workspace
+      # Model weight caches (CLIP, Anomalib, torchvision) survive container restarts.
+      - research-cache:/home/app/.cache
+    # The host also runs other projects' containers; cap this one so a heavy run cannot
+    # starve them (host: 4 cores, 7.7 GB RAM).
+    cpus: 3
+    mem_limit: 4g
+    shm_size: 1g
+
+volumes:
+  research-cache:
