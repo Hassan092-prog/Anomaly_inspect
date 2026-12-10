@@ -43,6 +43,8 @@ make test-all     # includes slow/GPU tests
 make bench ARGS="--model patchcore --dataset mvtec --category bottle"  # wired in T-010
 make report       # regenerate tables/figures from results/ (wired in T-016)
 make up           # docker compose up --build (wired in T-070)
+make docker-build # build the Python 3.11 CPU research dev image (docker/research.Dockerfile)
+make docker-test  # also docker-lint, docker-report, docker-shell: same targets inside the container
 ```
 
 ## How to work on a task (Agile Sprint Workflow)

@@ -14,7 +14,14 @@ PYTEST := $(VENV)/bin/pytest
 MYPY := $(VENV)/bin/mypy
 endif
 
-.PHONY: help setup setup-research setup-backend lint format test test-all bench report up clean
+.PHONY: help setup setup-research setup-backend lint format test test-all bench report up clean \
+	docker-build docker-shell docker-lint docker-test docker-report
+
+# Research dev container (docker/research.Dockerfile). `env` because bash's UID is read-only.
+# VENV=/nonexistent stops the in-container make from picking up a host .venv in the bind mount.
+DOCKER_COMPOSE := env UID=$(shell id -u) GID=$(shell id -g) docker compose
+DOCKER_RUN := $(DOCKER_COMPOSE) run --rm research
+DOCKER_MAKE := $(DOCKER_RUN) make VENV=/nonexistent
 
 help:
 	@echo "Targets:"
@@ -29,6 +36,11 @@ help:
 	@echo "  report          Regenerate tables and figures from results/"
 	@echo "  up              Start platform services with docker compose"
 	@echo "  clean           Remove Python and tool caches"
+	@echo "  docker-build    Build the Python 3.11 research dev image (CPU)"
+	@echo "  docker-shell    Open a bash shell in the research container"
+	@echo "  docker-lint     Run 'make lint' inside the research container"
+	@echo "  docker-test     Run 'make test' inside the research container"
+	@echo "  docker-report   Run 'make report' inside the research container"
 
 setup:
 	@if command -v uv >/dev/null 2>&1; then \
@@ -83,3 +95,18 @@ up:
 clean:
 	find . -path ./$(VENV) -prune -o -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf .pytest_cache .ruff_cache .mypy_cache
+
+docker-build:
+	$(DOCKER_COMPOSE) --profile research build research
+
+docker-shell:
+	$(DOCKER_RUN) bash
+
+docker-lint:
+	$(DOCKER_MAKE) lint
+
+docker-test:
+	$(DOCKER_MAKE) test
+
+docker-report:
+	$(DOCKER_MAKE) report

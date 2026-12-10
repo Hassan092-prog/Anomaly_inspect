@@ -55,7 +55,8 @@ anomaly-inspect/
 ├── pyproject.toml     # Package metadata, ruff, pytest, and mypy config
 ├── requirements-*.txt # Pinned deps (research, research-cpu, backend)
 ├── Makefile           # setup, setup-research, setup-backend, lint, test, bench, report, up
-└── docker-compose.yml # One-command platform deployment (Sprint 10)
+├── docker/            # research.Dockerfile (Python 3.11 CPU dev image)
+└── docker-compose.yml # research dev container now; platform deployment in Sprint 10
 ```
 
 ## Quickstart (fill in as built)
@@ -73,6 +74,27 @@ python -m research.benchmarks.sweep --sweep-config research/configs/sweep_mvtec_
 make report
 # 4. Run the platform (Sprint 10): docker compose up
 ```
+
+### Docker research environment (CPU)
+
+If the host has no Python 3.11 (for example Ubuntu 24.04 ships 3.12), use the research dev
+container instead of `make setup-research`. It is Python 3.11.18 with the same pinned CPU
+research, backend, and dev dependencies as CI; the repo is bind-mounted at `/workspace`, so
+`data/`, `results/`, `runs/`, and `artifacts/` stay on the host.
+
+```bash
+make docker-build    # first build ~10-15 min (CPU PyTorch); rebuild only when requirements change
+make docker-lint     # make lint inside the container
+make docker-test     # make test inside the container
+make docker-report   # regenerate tables/figures from results/results.csv
+make docker-shell    # interactive shell
+```
+
+Without `make` on the host, the equivalents are `docker compose --profile research build research`
+and `docker compose run --rm research make test VENV=/nonexistent`. The container is capped at
+3 CPUs / 4 GB RAM. It is CPU-only: real benchmark sweeps still run on a GPU
+(`docs/COLAB_SPRINT3_RUNBOOK.md`), because CPU rows would block GPU runs of the same conditions.
+The platform services (`db`, `api`, `frontend`) join `docker-compose.yml` in Sprint 10 (`T-070`).
 
 ## Results (fill in with real numbers only)
 
