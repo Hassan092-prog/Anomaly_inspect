@@ -14,6 +14,13 @@ train mode + Adam step for training), so it needs no dataset and never touches
 Usage (Colab GPU)::
 
     python -m research.benchmarks.efficientad_speed_probe --device cuda
+
+Result on a Colab T4 (2026-12-10): deterministic 238 ms / 0.71 s per step vs non-deterministic
+230 ms / 0.66 s, so determinism is not the cause. ``--torch-profile PATH`` writes a per-submodule
+and per-operator breakdown to find what is::
+
+    python -m research.benchmarks.efficientad_speed_probe --device cuda \
+        --torch-profile runs/logs/efficientad_torch_profile.txt
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from __future__ import annotations
 import argparse
 import csv
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -184,6 +192,80 @@ def write_rows(rows: list[ProbeRow], path: Path) -> None:
             writer.writerow(asdict(row))
 
 
+def _time_ms(fn: Callable[[], object], device: torch.device, warmup: int, runs: int) -> float:
+    for _ in range(warmup):
+        fn()
+    times: list[float] = []
+    for _ in range(runs):
+        _sync(device)
+        t0 = time.perf_counter()
+        fn()
+        _sync(device)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    return float(np.percentile(times, 50))
+
+
+def torch_profile_report(
+    *, device: str = "cuda", image_size: int = 256, warmup: int = 5, runs: int = 10
+) -> str:
+    """Explain where EfficientAD-S eval time goes, under the runners' deterministic settings.
+
+    Three parts: the software/GPU environment, a per-submodule p50 breakdown (teacher, student,
+    autoencoder, full forward), and the top operators from ``torch.profiler``.
+    """
+    if device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but not available; this profile is meant for a GPU.")
+    torch_device = torch.device(device)
+    set_seed(0, deterministic=True)
+    torch.backends.cudnn.benchmark = False
+    model = _build_model(torch_device, image_size).eval()
+    x = torch.rand((1, 3, image_size, image_size), device=torch_device)
+
+    lines = [
+        f"torch={torch.__version__} cuda={torch.version.cuda} "
+        f"cudnn={torch.backends.cudnn.version()} device={device}",
+    ]
+    if torch_device.type == "cuda":
+        props = torch.cuda.get_device_properties(torch_device)
+        lines.append(
+            f"gpu={props.name} capability={props.major}.{props.minor} "
+            f"sm_count={props.multi_processor_count} "
+            f"arch_list={','.join(torch.cuda.get_arch_list())}"
+        )
+    lines.append(
+        f"deterministic=True cudnn.benchmark=False image_size={image_size} params="
+        f"teacher:{sum(p.numel() for p in model.teacher.parameters())} "
+        f"student:{sum(p.numel() for p in model.student.parameters())} "
+        f"ae:{sum(p.numel() for p in model.ae.parameters())}"
+    )
+
+    with torch.no_grad():
+        parts = {
+            "teacher": lambda: model.teacher(x),
+            "student": lambda: model.student(x),
+            "autoencoder": lambda: model.ae(x, x.shape[-2:]),
+            "full_forward": lambda: model(x),
+        }
+        lines.append("\nsubmodule p50 ms:")
+        for name, fn in parts.items():
+            lines.append(f"  {name:13s} {_time_ms(fn, torch_device, warmup, runs):9.2f}")
+
+        activities = [torch.profiler.ProfilerActivity.CPU]
+        sort_by = "cpu_time_total"
+        if torch_device.type == "cuda":
+            activities.append(torch.profiler.ProfilerActivity.CUDA)
+            sort_by = "cuda_time_total"
+        with torch.profiler.profile(activities=activities) as prof:
+            for _ in range(runs):
+                model(x)
+            _sync(torch_device)
+    lines.append(f"\ntop operators over {runs} full forwards (sorted by {sort_by}):")
+    lines.append(prof.key_averages().table(sort_by=sort_by, row_limit=15))
+
+    set_seed(0, deterministic=True)
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
@@ -191,7 +273,21 @@ def main() -> None:
     parser.add_argument("--eval-runs", type=int, default=50)
     parser.add_argument("--train-steps", type=int, default=20)
     parser.add_argument("--out", type=Path, default=Path("runs/logs/efficientad_speed_probe.csv"))
+    parser.add_argument(
+        "--torch-profile",
+        type=Path,
+        default=None,
+        help="Instead of the timing table, write a where-does-the-time-go report to this path.",
+    )
     args = parser.parse_args()
+
+    if args.torch_profile is not None:
+        report = torch_profile_report(device=args.device, image_size=args.image_size)
+        args.torch_profile.parent.mkdir(parents=True, exist_ok=True)
+        args.torch_profile.write_text(report + "\n", encoding="utf-8")
+        print(report)
+        print(f"\nwritten to {args.torch_profile}")
+        return
 
     rows = run_probe(
         device=args.device,

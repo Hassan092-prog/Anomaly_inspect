@@ -73,6 +73,31 @@ def test_run_probe_rejects_small_images() -> None:
         probe.run_probe(device="cpu", image_size=128)
 
 
+class _StandInAutoencoder(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.conv = nn.Conv2d(3, 2, 3)
+
+    def forward(self, x: torch.Tensor, image_size: tuple[int, int]) -> torch.Tensor:
+        return self.conv(x)
+
+
+def test_torch_profile_report_sections_with_stand_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    def build(device: torch.device, image_size: int) -> nn.Module:
+        model = _TinyEfficientAdStandIn()
+        model.ae = _StandInAutoencoder()
+        return model.to(device)
+
+    monkeypatch.setattr(probe, "_build_model", build)
+    report = probe.torch_profile_report(device="cpu", image_size=16, warmup=1, runs=2)
+
+    assert report.startswith("torch=")
+    for part in ("teacher", "student", "autoencoder", "full_forward", "top operators"):
+        assert part in report
+    assert "aten::" in report  # the torch.profiler operator table is present
+    assert torch.are_deterministic_algorithms_enabled()
+
+
 @pytest.mark.slow
 def test_run_probe_real_efficientad_cpu(tmp_path: Path) -> None:
     rows = probe.run_probe(device="cpu", image_size=256, warmup=1, eval_runs=2, train_steps=1)
